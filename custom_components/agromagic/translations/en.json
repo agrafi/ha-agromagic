@@ -1,0 +1,132 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Connect to AgroMagic",
+        "description": "Sign in with your AgroMagic (Cellomatics) username and password.",
+        "data": {
+          "username": "Username",
+          "password": "Password",
+          "base_url": "Portal URL"
+        }
+      },
+      "reauth_confirm": {
+        "title": "Re-authenticate AgroMagic",
+        "description": "Please re-enter the password for AgroMagic user {username}.",
+        "data": {
+          "password": "Password"
+        }
+      },
+      "reconfigure": {
+        "title": "Reconfigure AgroMagic",
+        "description": "Update your AgroMagic (Cellomatics) login credentials or portal URL.",
+        "data": {
+          "username": "Username",
+          "password": "Password",
+          "base_url": "Portal URL"
+        }
+      }
+    },
+    "error": {
+      "cannot_connect": "Could not reach the AgroMagic portal. Check your internet connection and portal URL.",
+      "invalid_auth": "Invalid username or password.",
+      "invalid_url": "Portal URL must be a public https:// origin (no path, query, credentials, or private IP).",
+      "block_mode": "The AgroMagic portal is currently in maintenance mode.",
+      "force_password_change": "You must change your password in the AgroMagic web portal first.",
+      "unknown": "Unexpected error — check Home Assistant logs for details."
+    },
+    "abort": {
+      "already_configured": "This AgroMagic account is already configured.",
+      "reauth_successful": "Re-authentication succeeded.",
+      "reconfigure_successful": "Configuration updated."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "AgroMagic Options",
+        "data": {
+          "scan_interval": "Idle polling interval (seconds)"
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "connectivity": {
+        "name": "Connectivity"
+      },
+      "flow_alert": {
+        "name": "Flow alert"
+      },
+      "irrigation_active": {
+        "name": "Irrigation active"
+      },
+      "irrigation_paused": {
+        "name": "Irrigation paused"
+      },
+      "master_valve": {
+        "name": "Master valve"
+      }
+    },
+    "button": {
+      "refresh_status": {
+        "name": "Refresh status"
+      },
+      "stop_all_valves": {
+        "name": "Stop all valves"
+      }
+    },
+    "number": {
+      "manual_duration": {
+        "name": "Manual duration"
+      },
+      "rain_pause": {
+        "name": "Rain pause"
+      },
+      "seasonal_adjustment": {
+        "name": "Seasonal adjustment"
+      }
+    },
+    "sensor": {
+      "active_task": {
+        "name": "Active task"
+      },
+      "last_alert": {
+        "name": "Last alert"
+      },
+      "pause_days_remaining": {
+        "name": "Pause days remaining"
+      },
+      "scheduled_plans": {
+        "name": "Scheduled plans"
+      },
+      "signal_strength": {
+        "name": "Signal strength"
+      },
+      "water_flow": {
+        "name": "Water flow"
+      },
+      "water_last_24h": {
+        "name": "Water last 24h"
+      },
+      "water_last_30_days": {
+        "name": "Water last 30 days"
+      },
+      "water_meter": {
+        "name": "Water meter"
+      }
+    },
+    "switch": {
+      "irrigation_plans": {
+        "name": "Irrigation plans"
+      },
+      "zone_schedule": {
+        "name": "Zone schedule"
+      },
+      "zone_valve": {
+        "name": "Zone valve"
+      }
+    }
+  }
+}

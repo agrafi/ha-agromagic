@@ -1,0 +1,95 @@
+blueprint:
+  name: AgroMagic — Flow, Leak, Long-Run & Offline Safety Alert
+  description: >-
+    Sends alerts when an AgroMagic irrigation controller reports a flow/leak
+    alert, runs continuously past a maximum duration, or goes offline.
+    Works with any notification action (mobile app, persistent notification, etc.).
+  domain: automation
+  source_url: https://github.com/agrafi/ha-agromagic/blob/main/blueprints/automation/agromagic/irrigation_safety_alert.yaml
+  input:
+    flow_alert_entity:
+      name: Flow alert binary sensor
+      selector:
+        entity:
+          filter:
+            - integration: agromagic
+              domain: binary_sensor
+              device_class: problem
+    irrigation_active_entity:
+      name: Irrigation active binary sensor
+      selector:
+        entity:
+          filter:
+            - integration: agromagic
+              domain: binary_sensor
+              device_class: running
+    connectivity_entity:
+      name: Connectivity binary sensor
+      selector:
+        entity:
+          filter:
+            - integration: agromagic
+              domain: binary_sensor
+              device_class: connectivity
+    max_run_minutes:
+      name: Max continuous watering duration (minutes)
+      default: 75
+      selector:
+        number:
+          min: 5
+          max: 360
+          unit_of_measurement: min
+    offline_minutes:
+      name: Offline delay before alerting (minutes)
+      default: 30
+      selector:
+        number:
+          min: 5
+          max: 240
+          unit_of_measurement: min
+    notify_actions:
+      name: Notification actions
+      description: >-
+        Actions to run on alert. Variables `alert_title`, `alert_message`, and
+        `alert_type` (`flow_alert`, `long_run`, `offline`) are available.
+      selector:
+        action: {}
+
+mode: queued
+max: 5
+
+triggers:
+  - trigger: state
+    id: flow_alert
+    entity_id: !input flow_alert_entity
+    from: "off"
+    to: "on"
+  - trigger: state
+    id: long_run
+    entity_id: !input irrigation_active_entity
+    to: "on"
+    for:
+      minutes: !input max_run_minutes
+  - trigger: state
+    id: offline
+    entity_id: !input connectivity_entity
+    from: "on"
+    to: "off"
+    for:
+      minutes: !input offline_minutes
+
+variables:
+  flow_alert_ent: !input flow_alert_entity
+  max_run_min: !input max_run_minutes
+  offline_min: !input offline_minutes
+  alert_type: "{{ trigger.id }}"
+  alert_title: >-
+    {%- if trigger.id == 'flow_alert' -%}Irrigation Flow / Leak Alert
+    {%- elif trigger.id == 'long_run' -%}Irrigation Running Over {{ max_run_min }} min
+    {%- else -%}Irrigation Controller Offline{%- endif -%}
+  alert_message: >-
+    {%- if trigger.id == 'flow_alert' -%}AgroMagic reported: {{ state_attr(flow_alert_ent, 'payload') | default('flow problem', true) }}.
+    {%- elif trigger.id == 'long_run' -%}AgroMagic has been actively watering for over {{ max_run_min }} minutes.
+    {%- else -%}AgroMagic controller has been disconnected for {{ offline_min }} minutes.{%- endif -%}
+
+actions: !input notify_actions

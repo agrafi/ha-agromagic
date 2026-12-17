@@ -1,0 +1,143 @@
+blueprint:
+  name: AgroMagic — Smart Rain Skip
+  description: >-
+    Checks a daily weather forecast before morning watering and sets AgroMagic
+    Rain Pause (1–2 days) when rain is expected. Automatically converts inches
+    to mm for imperial weather entities. Never overrides an indefinite manual
+    disable (ENA=0) and never shortens an existing longer pause.
+  domain: automation
+  source_url: https://github.com/agrafi/ha-agromagic/blob/main/blueprints/automation/agromagic/smart_rain_skip.yaml
+  input:
+    check_time:
+      name: Daily check time
+      description: Set 30–60 minutes before your earliest scheduled watering.
+      default: "05:15:00"
+      selector:
+        time: {}
+    weather_entity:
+      name: Weather entity (with daily forecast)
+      selector:
+        entity:
+          filter:
+            - domain: weather
+    connectivity_entity:
+      name: Controller connectivity sensor
+      selector:
+        entity:
+          filter:
+            - integration: agromagic
+              domain: binary_sensor
+              device_class: connectivity
+    plans_switch:
+      name: Irrigation plans master switch
+      selector:
+        entity:
+          filter:
+            - integration: agromagic
+              domain: switch
+    pause_days_sensor:
+      name: Pause days remaining sensor
+      selector:
+        entity:
+          filter:
+            - integration: agromagic
+              domain: sensor
+              device_class: duration
+    rain_pause_number:
+      name: Rain pause number entity
+      selector:
+        entity:
+          filter:
+            - integration: agromagic
+              domain: number
+              device_class: duration
+    daily_rain_threshold_mm:
+      name: Daily rainfall threshold (mm)
+      description: Threshold in mm (weather entities reporting in inches are converted automatically).
+      default: 3
+      selector:
+        number:
+          min: 0.5
+          max: 50
+          step: 0.5
+          unit_of_measurement: mm
+    two_day_rain_threshold_mm:
+      name: 2-day total rainfall for 2-day pause (mm)
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 100
+          step: 1
+          unit_of_measurement: mm
+    notify_actions:
+      name: Optional notification actions
+      description: >-
+        Optional actions run when a rain pause is applied. Available variables:
+        `target_pause`, `current_pause`, `d0_mm`, `d1_mm`, `d0_cond`, `d1_cond`.
+      default: []
+      selector:
+        action: {}
+
+mode: single
+
+triggers:
+  - trigger: time
+    at: !input check_time
+
+conditions:
+  - condition: state
+    entity_id: !input connectivity_entity
+    state: "on"
+  - condition: state
+    entity_id: !input plans_switch
+    state: "on"
+  - condition: numeric_state
+    entity_id: !input pause_days_sensor
+    below: 2
+
+actions:
+  - action: weather.get_forecasts
+    target:
+      entity_id: !input weather_entity
+    data:
+      type: daily
+    response_variable: fc
+  - variables:
+      weather_ent: !input weather_entity
+      pause_sensor: !input pause_days_sensor
+      thresh_1d_raw: !input daily_rain_threshold_mm
+      thresh_2d_raw: !input two_day_rain_threshold_mm
+      thresh_1d: "{{ thresh_1d_raw | float(3) }}"
+      thresh_2d: "{{ thresh_2d_raw | float(10) }}"
+      unit_scale: "{{ 25.4 if state_attr(weather_ent, 'precipitation_unit') == 'in' else 1 }}"
+      days: >-
+        {{ (fc[weather_ent].get('forecast') or [])
+           if (fc is mapping and fc.get(weather_ent) is mapping)
+           else [] }}
+      rain_conds:
+        - rainy
+        - pouring
+        - lightning-rainy
+        - hail
+        - snowy-rainy
+      d0_mm: "{{ ((days[0].get('precipitation') | float(0)) * unit_scale) | round(1) if (days | length > 0 and days[0] is mapping) else 0 }}"
+      d0_cond: "{{ (days[0].get('condition') or '') if (days | length > 0 and days[0] is mapping) else '' }}"
+      d1_mm: "{{ ((days[1].get('precipitation') | float(0)) * unit_scale) | round(1) if (days | length > 1 and days[1] is mapping) else 0 }}"
+      d1_cond: "{{ (days[1].get('condition') or '') if (days | length > 1 and days[1] is mapping) else '' }}"
+      d0_rain: "{{ d0_mm >= thresh_1d or d0_cond in rain_conds }}"
+      d1_rain: "{{ d1_mm >= thresh_1d or d1_cond in rain_conds }}"
+      current_pause: "{{ states(pause_sensor) | int(0) }}"
+      target_pause: >-
+        {%- if (d0_rain and d1_rain) or ((d0_mm + d1_mm) >= thresh_2d) -%}2
+        {%- elif d0_rain -%}1
+        {%- else -%}0{%- endif -%}
+  - condition: template
+    value_template: "{{ (target_pause | int) > (current_pause | int) }}"
+  - action: number.set_value
+    target:
+      entity_id: !input rain_pause_number
+    data:
+      value: "{{ target_pause | int }}"
+  - choose: []
+    default: !input notify_actions

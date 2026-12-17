@@ -1,0 +1,48 @@
+open_valve:
+  name: Open valve for duration
+  description: Manually open an AgroMagic irrigation zone valve (never the master valve) for a specific number of minutes.
+  fields:
+    controller_id:
+      name: Controller ID
+      description: Optional AgroMagic controller ID (omit when you only have one controller).
+      example: "0000000001"
+      selector:
+        text: {}
+    valve:
+      name: Valve number
+      description: Zone valve index (1-based; master valve and masked channels are rejected).
+      required: true
+      default: 1
+      selector:
+        number:
+          min: 1
+          max: 64
+          mode: box
+    duration:
+      name: Duration
+      description: Manual watering duration in minutes (1–180).
+      default: 10
+      selector:
+        number:
+          min: 1
+          max: 180
+          unit_of_measurement: min
+          mode: box
+
+send_command:
+  name: Send raw command (admin only)
+  description: Admin-only action to send a printable ASCII command to an AgroMagic controller via the cloud MQTT bridge.
+  fields:
+    controller_id:
+      name: Controller ID
+      description: Optional AgroMagic controller ID (omit when you only have one controller).
+      example: "0000000001"
+      selector:
+        text: {}
+    command:
+      name: Command
+      description: Printable ASCII command payload (1–200 chars, e.g. "valves;!status;!flow;!").
+      required: true
+      example: "valves;!status;!flow;!"
+      selector:
+        text: {}
